@@ -1,0 +1,2271 @@
+/***********************************************************************
+ * GENERADOR AUTOMÁTICO DE EXÁMENES BIM
+ *
+ * Genera un Google Forms con:
+ *   - 40 preguntas aleatorias de REVIT
+ *   - 10 preguntas aleatorias de ACC
+ *   - Calificación automática
+ *   - Preguntas y opciones mezcladas
+ *   - Registro de formularios generados
+ *
+ * Banco de preguntas:
+ *   Pestaña: Preguntas
+ *   Columnas: A:O
+ ***********************************************************************/
+
+
+/***********************************************************************
+ * CONFIGURACIÓN GENERAL
+ ***********************************************************************/
+
+const CONFIG = {
+
+  SPREADSHEET_ID: '1slAK-90sxhqKXDAoW-Mcaz8ZbGnyPxGCSr-ZwHXmu7I',
+
+  HOJA_PREGUNTAS: 'Preguntas',
+  HOJA_REGISTRO: 'Examenes_Generados',
+
+  CANTIDAD_REVIT: 40,
+  CANTIDAD_ACC: 10,
+
+  TITULO_EXAMEN:
+    'Evaluación BIM — Autodesk Revit + Autodesk Forma',
+
+  DESCRIPCION_EXAMEN:
+    'Evaluación de conocimientos BIM.\n\n' +
+    'El examen contiene 50 preguntas:\n' +
+    '• 40 preguntas de Autodesk Revit\n' +
+    '• 10 preguntas de Autodesk Forma / ACC\n\n' +
+    'Lee cuidadosamente cada pregunta antes de responder.',
+
+  MENSAJE_CONFIRMACION:
+    'Tu evaluación ha sido enviada correctamente.',
+
+  MEZCLAR_PREGUNTAS: true,
+  MEZCLAR_OPCIONES: true,
+
+  // Guarda las respuestas de cada formulario dentro del mismo Sheets.
+  // Cada formulario generará una pestaña nueva de respuestas.
+  VINCULAR_RESPUESTAS_AL_SHEETS: true,
+
+  // Carpeta fija de Google Drive donde se guardarán TODOS los Forms.
+  CARPETA_DESTINO_ID:
+    '1Kt8nAqGkwtHS7q9hYnLuuZ4mMCz9g9Gs'
+
+};
+
+
+/***********************************************************************
+ * MENÚ DE GOOGLE SHEETS
+ ***********************************************************************/
+
+function onOpen() {
+
+  SpreadsheetApp.getUi()
+    .createMenu('Generador de examen')
+
+    .addItem(
+      'Verificar banco de preguntas',
+      'verificarBancoPreguntas'
+    )
+
+    .addItem(
+      'Generar examen aleatorio',
+      'generarExamenBIM'
+    )
+
+    .addSeparator()
+
+    .addItem(
+      'Preparar hoja de registro',
+      'prepararHojaRegistro'
+    )
+
+    .addToUi();
+
+}
+
+
+/***********************************************************************
+ * FUNCIÓN PRINCIPAL
+ ***********************************************************************/
+
+function generarExamenBIM() {
+
+  const ui = SpreadsheetApp.getUi();
+  const lock = LockService.getScriptLock();
+
+  let form = null;
+
+  try {
+
+    lock.waitLock(30000);
+
+
+    // --------------------------------------------------
+    // VENTANA PARA NOMBRE DEL CANDIDATO
+    // --------------------------------------------------
+
+    const respuestaNombre = ui.prompt(
+      'Generar examen BIM',
+      'Escribe el nombre completo del candidato:',
+      ui.ButtonSet.OK_CANCEL
+    );
+
+
+    if (
+      respuestaNombre.getSelectedButton() !==
+      ui.Button.OK
+    ) {
+
+      return;
+
+    }
+
+
+    const nombreCandidato = limpiarTexto(
+      respuestaNombre.getResponseText()
+    );
+
+
+    if (!nombreCandidato) {
+
+      throw new Error(
+        'Debes escribir el nombre del candidato.'
+      );
+
+    }
+
+
+    // --------------------------------------------------
+    // ABRIR SPREADSHEET
+    // --------------------------------------------------
+
+    const ss = SpreadsheetApp.openById(
+      CONFIG.SPREADSHEET_ID
+    );
+
+
+    const hojaPreguntas = ss.getSheetByName(
+      CONFIG.HOJA_PREGUNTAS
+    );
+
+
+    if (!hojaPreguntas) {
+
+      throw new Error(
+        'No se encontró la pestaña "' +
+        CONFIG.HOJA_PREGUNTAS +
+        '".'
+      );
+
+    }
+
+
+    /*
+     * Primero se verifica todo el banco.
+     * El formulario no se crea hasta comprobar que no hay errores.
+     */
+
+    const bancoPreguntas = leerBancoPreguntas(
+      hojaPreguntas
+    );
+
+
+    // --------------------------------------------------
+    // SEPARAR PREGUNTAS POR CATEGORÍA
+    // --------------------------------------------------
+
+    const preguntasRevit = bancoPreguntas.filter(
+      function (pregunta) {
+
+        return pregunta.categoria === 'REVIT';
+
+      }
+    );
+
+
+    const preguntasAcc = bancoPreguntas.filter(
+      function (pregunta) {
+
+        return pregunta.categoria === 'ACC';
+
+      }
+    );
+
+
+    validarCantidadPreguntas(
+      preguntasRevit,
+      preguntasAcc
+    );
+
+
+    // --------------------------------------------------
+    // SELECCIÓN ALEATORIA
+    // --------------------------------------------------
+
+    const seleccionRevit = seleccionarAleatorias(
+      preguntasRevit,
+      CONFIG.CANTIDAD_REVIT
+    );
+
+
+    const seleccionAcc = seleccionarAleatorias(
+      preguntasAcc,
+      CONFIG.CANTIDAD_ACC
+    );
+
+
+    let preguntasSeleccionadas =
+      seleccionRevit.concat(seleccionAcc);
+
+
+    if (CONFIG.MEZCLAR_PREGUNTAS) {
+
+      preguntasSeleccionadas = mezclarArray(
+        preguntasSeleccionadas
+      );
+
+    }
+
+
+    // --------------------------------------------------
+    // CÓDIGO DEL EXAMEN
+    // --------------------------------------------------
+
+    const fechaCreacion = new Date();
+
+
+    const codigoExamen = generarCodigoExamen(
+      fechaCreacion
+    );
+
+
+    const tituloFormulario =
+      CONFIG.TITULO_EXAMEN +
+      ' — ' +
+      nombreCandidato +
+      ' — ' +
+      codigoExamen;
+
+
+    // --------------------------------------------------
+    // CREAR FORMULARIO
+    // --------------------------------------------------
+
+    form = crearFormulario(
+      tituloFormulario,
+      nombreCandidato,
+      codigoExamen
+    );
+
+
+    // --------------------------------------------------
+    // VINCULAR RESPUESTAS AL SHEETS
+    // --------------------------------------------------
+
+    if (CONFIG.VINCULAR_RESPUESTAS_AL_SHEETS) {
+
+      form.setDestination(
+        FormApp.DestinationType.SPREADSHEET,
+        ss.getId()
+      );
+
+    }
+
+
+    // --------------------------------------------------
+    // DATOS DEL CANDIDATO
+    // --------------------------------------------------
+
+    agregarDatosCandidato(form);
+
+
+    // --------------------------------------------------
+    // AGREGAR PREGUNTAS
+    // --------------------------------------------------
+
+    preguntasSeleccionadas.forEach(
+      function (pregunta, indice) {
+
+        agregarPreguntaFormulario(
+          form,
+          pregunta,
+          indice + 1
+        );
+
+      }
+    );
+
+
+    // --------------------------------------------------
+    // MOVER FORM A LA CARPETA FIJA DE DRIVE
+    // --------------------------------------------------
+
+    moverFormularioACarpeta(
+      form.getId()
+    );
+
+
+    // --------------------------------------------------
+    // REGISTRAR EXAMEN
+    // --------------------------------------------------
+
+    registrarExamen(
+      ss,
+      nombreCandidato,
+      codigoExamen,
+      form,
+      preguntasSeleccionadas
+    );
+
+
+    // --------------------------------------------------
+    // MENSAJE FINAL
+    // --------------------------------------------------
+
+    const mensaje =
+      'El examen fue generado correctamente.\n\n' +
+
+      'Candidato: ' +
+      nombreCandidato +
+
+      '\n' +
+
+      'Código: ' +
+      codigoExamen +
+
+      '\n' +
+
+      'Preguntas REVIT: ' +
+      CONFIG.CANTIDAD_REVIT +
+
+      '\n' +
+
+      'Preguntas ACC: ' +
+      CONFIG.CANTIDAD_ACC +
+
+      '\n' +
+
+      'Total: ' +
+      preguntasSeleccionadas.length +
+
+      '\n\n' +
+
+      'ENLACE PARA RESPONDER:\n' +
+      form.getPublishedUrl() +
+
+      '\n\n' +
+
+      'ENLACE PARA EDITAR:\n' +
+      form.getEditUrl();
+
+
+    ui.alert(
+      'Examen generado',
+      mensaje,
+      ui.ButtonSet.OK
+    );
+
+
+    console.log(
+      'Formulario para responder: ' +
+      form.getPublishedUrl()
+    );
+
+
+    console.log(
+      'Formulario para editar: ' +
+      form.getEditUrl()
+    );
+
+
+  } catch (error) {
+
+    console.error(error);
+
+
+    ui.alert(
+      'Error al generar el examen',
+      error.message || String(error),
+      ui.ButtonSet.OK
+    );
+
+
+  } finally {
+
+    try {
+
+      lock.releaseLock();
+
+    } catch (errorLock) {
+
+      console.warn(errorLock);
+
+    }
+
+  }
+
+}
+
+
+/***********************************************************************
+ * LEER Y VALIDAR EL BANCO DE PREGUNTAS
+ ***********************************************************************/
+
+function leerBancoPreguntas(hoja) {
+
+  const ultimaFila = hoja.getLastRow();
+  const ultimaColumna = hoja.getLastColumn();
+
+
+  if (ultimaFila < 2) {
+
+    throw new Error(
+      'La pestaña de preguntas no contiene información.'
+    );
+
+  }
+
+
+  if (ultimaColumna < 15) {
+
+    throw new Error(
+      'El banco debe contener las columnas A hasta O.'
+    );
+
+  }
+
+
+  const datos = hoja
+    .getRange(
+      2,
+      1,
+      ultimaFila - 1,
+      15
+    )
+    .getDisplayValues();
+
+
+  const preguntas = [];
+  const errores = [];
+
+
+  datos.forEach(function (fila, indice) {
+
+    const numeroFila = indice + 2;
+
+
+    const id = limpiarTexto(
+      fila[0]
+    );
+
+
+    const categoriaOriginal = limpiarTexto(
+      fila[1]
+    );
+
+
+    const categoria = normalizarCategoria(
+      categoriaOriginal
+    );
+
+
+    const tipo = limpiarTexto(
+      fila[2]
+    ).toUpperCase();
+
+
+    const enunciado = limpiarTexto(
+      fila[3]
+    );
+
+
+    const opciones = fila
+      .slice(4, 13)
+      .map(limpiarTexto)
+      .filter(function (opcion) {
+
+        return opcion !== '';
+
+      });
+
+
+    const textoRespuestaCorrecta =
+      limpiarTexto(fila[13]);
+
+
+    const puntos = convertirPuntos(
+      fila[14]
+    );
+
+
+    /*
+     * Ignorar filas completamente vacías.
+     */
+
+    if (
+      !id &&
+      !categoriaOriginal &&
+      !tipo &&
+      !enunciado
+    ) {
+
+      return;
+
+    }
+
+
+    const erroresFila = [];
+
+
+    // --------------------------------------------------
+    // VALIDAR CATEGORÍA
+    // --------------------------------------------------
+
+    if (!categoriaOriginal) {
+
+      erroresFila.push(
+        'La categoría está vacía.'
+      );
+
+    } else if (
+      categoria !== 'REVIT' &&
+      categoria !== 'ACC'
+    ) {
+
+      erroresFila.push(
+        'Categoría no válida: "' +
+        categoriaOriginal +
+        '". Usa REVIT o ACC.'
+      );
+
+    }
+
+
+    // --------------------------------------------------
+    // VALIDAR TIPO
+    // --------------------------------------------------
+
+    if (!tipo) {
+
+      erroresFila.push(
+        'El tipo de pregunta está vacío.'
+      );
+
+    } else if (
+      tipo !== 'MULTIPLE_CHOICE' &&
+      tipo !== 'CHECKBOX'
+    ) {
+
+      erroresFila.push(
+        'Tipo no válido: "' +
+        tipo +
+        '". Usa MULTIPLE_CHOICE o CHECKBOX.'
+      );
+
+    }
+
+
+    // --------------------------------------------------
+    // VALIDAR ENUNCIADO
+    // --------------------------------------------------
+
+    if (!enunciado) {
+
+      erroresFila.push(
+        'El enunciado está vacío.'
+      );
+
+    }
+
+
+    // --------------------------------------------------
+    // VALIDAR OPCIONES
+    // --------------------------------------------------
+
+    if (opciones.length < 2) {
+
+      erroresFila.push(
+        'Debe contener al menos dos opciones.'
+      );
+
+    }
+
+
+    if (!textoRespuestaCorrecta) {
+
+      erroresFila.push(
+        'La respuesta correcta está vacía.'
+      );
+
+    }
+
+
+    const opcionesDuplicadas =
+      encontrarOpcionesDuplicadas(
+        opciones
+      );
+
+
+    if (
+      opcionesDuplicadas.length > 0
+    ) {
+
+      erroresFila.push(
+        'Existen opciones duplicadas: ' +
+        opcionesDuplicadas.join(' | ')
+      );
+
+    }
+
+
+    let respuestasCorrectas = [];
+
+
+    // --------------------------------------------------
+    // IDENTIFICAR RESPUESTAS CORRECTAS
+    // --------------------------------------------------
+
+    if (
+      erroresFila.length === 0
+    ) {
+
+      try {
+
+        respuestasCorrectas =
+          obtenerRespuestasCorrectas(
+            tipo,
+            textoRespuestaCorrecta,
+            opciones,
+            numeroFila
+          );
+
+
+        validarRespuestasEnOpciones(
+          respuestasCorrectas,
+          opciones,
+          numeroFila
+        );
+
+
+        if (
+          tipo === 'MULTIPLE_CHOICE' &&
+          respuestasCorrectas.length !== 1
+        ) {
+
+          erroresFila.push(
+            'Una pregunta MULTIPLE_CHOICE debe tener una sola respuesta correcta.'
+          );
+
+        }
+
+
+      } catch (error) {
+
+        erroresFila.push(
+          error.message || String(error)
+        );
+
+      }
+
+    }
+
+
+    // --------------------------------------------------
+    // GUARDAR ERRORES
+    // --------------------------------------------------
+
+    if (
+      erroresFila.length > 0
+    ) {
+
+      errores.push(
+        'Fila ' +
+        numeroFila +
+        ': ' +
+        erroresFila.join(' ')
+      );
+
+      return;
+
+    }
+
+
+    // --------------------------------------------------
+    // GUARDAR PREGUNTA
+    // --------------------------------------------------
+
+    preguntas.push({
+
+      id:
+        id ||
+        String(numeroFila - 1),
+
+      fila:
+        numeroFila,
+
+      categoria:
+        categoria,
+
+      tipo:
+        tipo,
+
+      pregunta:
+        enunciado,
+
+      opciones:
+        opciones,
+
+      respuestasCorrectas:
+        respuestasCorrectas,
+
+      puntos:
+        puntos
+
+    });
+
+  });
+
+
+  /*
+   * Mostrar todos los errores juntos, no uno por uno.
+   */
+
+  if (
+    errores.length > 0
+  ) {
+
+    const limiteErrores = 30;
+
+
+    const erroresVisibles =
+      errores.slice(
+        0,
+        limiteErrores
+      );
+
+
+    let mensaje =
+      'Se encontraron ' +
+      errores.length +
+      ' errores en el banco:\n\n' +
+      erroresVisibles.join('\n\n');
+
+
+    if (
+      errores.length >
+      limiteErrores
+    ) {
+
+      mensaje +=
+        '\n\nHay más errores. Revisa el registro de ejecución.';
+
+    }
+
+
+    console.error(
+      'ERRORES DEL BANCO:\n' +
+      errores.join('\n')
+    );
+
+
+    throw new Error(
+      mensaje
+    );
+
+  }
+
+
+  if (
+    preguntas.length === 0
+  ) {
+
+    throw new Error(
+      'No se encontraron preguntas válidas.'
+    );
+
+  }
+
+
+  return preguntas;
+
+}
+
+
+/***********************************************************************
+ * OBTENER RESPUESTAS CORRECTAS
+ *
+ * IMPORTANTE:
+ *
+ * MULTIPLE_CHOICE:
+ * Toda la celda N representa una sola respuesta, aunque contenga comas.
+ *
+ * CHECKBOX:
+ * El script identifica opciones completas dentro de la celda N.
+ * No divide directamente el texto por comas.
+ ***********************************************************************/
+
+function obtenerRespuestasCorrectas(
+  tipo,
+  textoRespuesta,
+  opciones,
+  numeroFila
+) {
+
+  const respuesta = limpiarTexto(
+    textoRespuesta
+  );
+
+
+  if (
+    tipo === 'MULTIPLE_CHOICE'
+  ) {
+
+    return [
+      respuesta
+    ];
+
+  }
+
+
+  if (
+    tipo === 'CHECKBOX'
+  ) {
+
+    const respuestas =
+      resolverRespuestasCheckbox(
+        respuesta,
+        opciones
+      );
+
+
+    if (
+      !respuestas ||
+      respuestas.length === 0
+    ) {
+
+      throw new Error(
+        'No fue posible identificar las respuestas ' +
+        'correctas de la fila ' +
+        numeroFila +
+        '. Revisa que la columna N contenga el texto ' +
+        'completo de las opciones correctas.'
+      );
+
+    }
+
+
+    return respuestas;
+
+  }
+
+
+  throw new Error(
+    'Tipo de pregunta no reconocido en la fila ' +
+    numeroFila +
+    '.'
+  );
+
+}
+
+
+/***********************************************************************
+ * RESOLVER RESPUESTAS DE CHECKBOX
+ *
+ * Este método permite que una opción contenga comas.
+ *
+ * Ejemplo:
+ *
+ * Opción:
+ * "Descargar familias sin revisar, en páginas de la web."
+ *
+ * La coma interna no se utiliza como separación.
+ ***********************************************************************/
+
+function resolverRespuestasCheckbox(
+  textoRespuesta,
+  opciones
+) {
+
+  const respuestaNormalizada =
+    normalizarComparacion(
+      textoRespuesta
+    );
+
+
+  const opcionesNormalizadas =
+    opciones.map(
+      function (opcion) {
+
+        return normalizarComparacion(
+          opcion
+        );
+
+      }
+    );
+
+
+  function buscar(
+    posicion,
+    indicesUtilizados,
+    respuestasEncontradas
+  ) {
+
+    if (
+      posicion ===
+      respuestaNormalizada.length
+    ) {
+
+      return respuestasEncontradas;
+
+    }
+
+
+    for (
+      let i = 0;
+      i < opciones.length;
+      i++
+    ) {
+
+      if (
+        indicesUtilizados[i]
+      ) {
+
+        continue;
+
+      }
+
+
+      const opcionNormalizada =
+        opcionesNormalizadas[i];
+
+
+      const parteRespuesta =
+        respuestaNormalizada.substring(
+          posicion,
+          posicion +
+          opcionNormalizada.length
+        );
+
+
+      if (
+        parteRespuesta !==
+        opcionNormalizada
+      ) {
+
+        continue;
+
+      }
+
+
+      const siguientePosicion =
+        posicion +
+        opcionNormalizada.length;
+
+
+      /*
+       * La opción llega exactamente al final.
+       */
+
+      if (
+        siguientePosicion ===
+        respuestaNormalizada.length
+      ) {
+
+        return respuestasEncontradas.concat(
+          opciones[i]
+        );
+
+      }
+
+
+      /*
+       * Después de una opción debe existir un separador:
+       * coma o punto y coma.
+       */
+
+      const textoRestante =
+        respuestaNormalizada.substring(
+          siguientePosicion
+        );
+
+
+      const separador =
+        textoRestante.match(
+          /^[,;]\s*/
+        );
+
+
+      if (
+        !separador
+      ) {
+
+        continue;
+
+      }
+
+
+      const nuevosIndices =
+        indicesUtilizados.slice();
+
+
+      nuevosIndices[i] = true;
+
+
+      const resultado =
+        buscar(
+          siguientePosicion +
+          separador[0].length,
+
+          nuevosIndices,
+
+          respuestasEncontradas.concat(
+            opciones[i]
+          )
+        );
+
+
+      if (
+        resultado
+      ) {
+
+        return resultado;
+
+      }
+
+    }
+
+
+    return null;
+
+  }
+
+
+  return buscar(
+    0,
+    new Array(
+      opciones.length
+    ).fill(false),
+    []
+  );
+
+}
+
+
+/***********************************************************************
+ * VALIDAR QUE LAS RESPUESTAS EXISTAN EN LAS OPCIONES
+ ***********************************************************************/
+
+function validarRespuestasEnOpciones(
+  respuestasCorrectas,
+  opciones,
+  numeroFila
+) {
+
+  const opcionesNormalizadas =
+    opciones.map(
+      normalizarComparacion
+    );
+
+
+  respuestasCorrectas.forEach(
+    function (respuesta) {
+
+      const respuestaNormalizada =
+        normalizarComparacion(
+          respuesta
+        );
+
+
+      if (
+        !opcionesNormalizadas.includes(
+          respuestaNormalizada
+        )
+      ) {
+
+        throw new Error(
+          'La respuesta correcta no coincide con ninguna opción: "' +
+          respuesta +
+          '".'
+        );
+
+      }
+
+    }
+  );
+
+
+  if (
+    respuestasCorrectas.length === 0
+  ) {
+
+    throw new Error(
+      'No existen respuestas correctas en la fila ' +
+      numeroFila +
+      '.'
+    );
+
+  }
+
+}
+
+
+/***********************************************************************
+ * DETECTAR OPCIONES DUPLICADAS
+ ***********************************************************************/
+
+function encontrarOpcionesDuplicadas(
+  opciones
+) {
+
+  const contador = {};
+  const duplicadas = [];
+
+
+  opciones.forEach(
+    function (opcion) {
+
+      const clave =
+        normalizarComparacion(
+          opcion
+        );
+
+
+      contador[clave] =
+        (contador[clave] || 0) + 1;
+
+    }
+  );
+
+
+  Object.keys(
+    contador
+  ).forEach(
+    function (clave) {
+
+      if (
+        contador[clave] > 1
+      ) {
+
+        const opcionOriginal =
+          opciones.find(
+            function (opcion) {
+
+              return (
+                normalizarComparacion(
+                  opcion
+                ) ===
+                clave
+              );
+
+            }
+          );
+
+
+        duplicadas.push(
+          opcionOriginal
+        );
+
+      }
+
+    }
+  );
+
+
+  return duplicadas;
+
+}
+
+
+/***********************************************************************
+ * CREAR FORMULARIO
+ ***********************************************************************/
+
+function crearFormulario(
+  titulo,
+  nombreCandidato,
+  codigoExamen
+) {
+
+  const form =
+    FormApp.create(
+      titulo
+    );
+
+
+  form.setDescription(
+    CONFIG.DESCRIPCION_EXAMEN +
+
+    '\n\nCandidato asignado: ' +
+
+    nombreCandidato +
+
+    '\nCódigo del examen: ' +
+
+    codigoExamen
+  );
+
+
+  form.setIsQuiz(
+    true
+  );
+
+
+  form.setShuffleQuestions(
+    false
+  );
+
+
+  form.setProgressBar(
+    true
+  );
+
+
+  form.setAcceptingResponses(
+    true
+  );
+
+
+  form.setConfirmationMessage(
+    CONFIG.MENSAJE_CONFIRMACION
+  );
+
+
+  return form;
+
+}
+
+
+/***********************************************************************
+ * DATOS DEL CANDIDATO
+ ***********************************************************************/
+
+function agregarDatosCandidato(
+  form
+) {
+
+  form
+    .addTextItem()
+    .setTitle(
+      'Nombre completo'
+    )
+    .setRequired(
+      true
+    );
+
+
+  const correoItem =
+    form.addTextItem();
+
+
+  const validacionCorreo =
+    FormApp
+      .createTextValidation()
+      .requireTextIsEmail()
+      .setHelpText(
+        'Escribe una dirección de correo válida.'
+      )
+      .build();
+
+
+  correoItem
+    .setTitle(
+      'Correo electrónico'
+    )
+    .setValidation(
+      validacionCorreo
+    )
+    .setRequired(
+      true
+    );
+
+
+  form
+    .addTextItem()
+    .setTitle(
+      'Empresa o departamento'
+    )
+    .setRequired(
+      false
+    );
+
+}
+
+
+/***********************************************************************
+ * AGREGAR PREGUNTAS
+ ***********************************************************************/
+
+function agregarPreguntaFormulario(
+  form,
+  pregunta,
+  numero
+) {
+
+  const titulo =
+    numero +
+    '. ' +
+    pregunta.pregunta;
+
+
+  if (
+    pregunta.tipo ===
+    'MULTIPLE_CHOICE'
+  ) {
+
+    agregarPreguntaOpcionMultiple(
+      form,
+      pregunta,
+      titulo
+    );
+
+
+    return;
+
+  }
+
+
+  if (
+    pregunta.tipo ===
+    'CHECKBOX'
+  ) {
+
+    agregarPreguntaCheckbox(
+      form,
+      pregunta,
+      titulo
+    );
+
+
+    return;
+
+  }
+
+
+  throw new Error(
+    'Tipo de pregunta no compatible: ' +
+    pregunta.tipo
+  );
+
+}
+
+
+/***********************************************************************
+ * PREGUNTA MULTIPLE_CHOICE
+ ***********************************************************************/
+
+function agregarPreguntaOpcionMultiple(
+  form,
+  pregunta,
+  titulo
+) {
+
+  const item =
+    form.addMultipleChoiceItem();
+
+
+  let opciones =
+    pregunta.opciones.slice();
+
+
+  if (
+    CONFIG.MEZCLAR_OPCIONES
+  ) {
+
+    opciones =
+      mezclarArray(
+        opciones
+      );
+
+  }
+
+
+  const respuestaCorrecta =
+    normalizarComparacion(
+      pregunta.respuestasCorrectas[0]
+    );
+
+
+  const choices =
+    opciones.map(
+      function (opcion) {
+
+        const esCorrecta =
+          normalizarComparacion(
+            opcion
+          ) ===
+          respuestaCorrecta;
+
+
+        return item.createChoice(
+          opcion,
+          esCorrecta
+        );
+
+      }
+    );
+
+
+  item
+    .setTitle(
+      titulo
+    )
+    .setChoices(
+      choices
+    )
+    .setPoints(
+      pregunta.puntos
+    )
+    .setRequired(
+      true
+    );
+
+
+  const feedbackCorrecto =
+    FormApp
+      .createFeedback()
+      .setText(
+        'Respuesta correcta.'
+      )
+      .build();
+
+
+  const feedbackIncorrecto =
+    FormApp
+      .createFeedback()
+      .setText(
+        'Respuesta incorrecta. Revisa nuevamente este tema.'
+      )
+      .build();
+
+
+  item.setFeedbackForCorrect(
+    feedbackCorrecto
+  );
+
+
+  item.setFeedbackForIncorrect(
+    feedbackIncorrecto
+  );
+
+}
+
+
+/***********************************************************************
+ * PREGUNTA CHECKBOX
+ ***********************************************************************/
+
+function agregarPreguntaCheckbox(
+  form,
+  pregunta,
+  titulo
+) {
+
+  const item =
+    form.addCheckboxItem();
+
+
+  let opciones =
+    pregunta.opciones.slice();
+
+
+  if (
+    CONFIG.MEZCLAR_OPCIONES
+  ) {
+
+    opciones =
+      mezclarArray(
+        opciones
+      );
+
+  }
+
+
+  const respuestasCorrectas =
+    pregunta.respuestasCorrectas.map(
+      normalizarComparacion
+    );
+
+
+  const choices =
+    opciones.map(
+      function (opcion) {
+
+        const esCorrecta =
+          respuestasCorrectas.includes(
+            normalizarComparacion(
+              opcion
+            )
+          );
+
+
+        return item.createChoice(
+          opcion,
+          esCorrecta
+        );
+
+      }
+    );
+
+
+  item
+    .setTitle(
+      titulo
+    )
+    .setHelpText(
+      'Selecciona todas las respuestas que correspondan.'
+    )
+    .setChoices(
+      choices
+    )
+    .setPoints(
+      pregunta.puntos
+    )
+    .setRequired(
+      true
+    );
+
+
+  const feedbackCorrecto =
+    FormApp
+      .createFeedback()
+      .setText(
+        'Respuesta correcta.'
+      )
+      .build();
+
+
+  const feedbackIncorrecto =
+    FormApp
+      .createFeedback()
+      .setText(
+        'Debes seleccionar todas las respuestas correctas y ninguna opción incorrecta.'
+      )
+      .build();
+
+
+  item.setFeedbackForCorrect(
+    feedbackCorrecto
+  );
+
+
+  item.setFeedbackForIncorrect(
+    feedbackIncorrecto
+  );
+
+}
+
+
+/***********************************************************************
+ * SELECCIÓN ALEATORIA
+ ***********************************************************************/
+
+function seleccionarAleatorias(
+  lista,
+  cantidad
+) {
+
+  if (
+    lista.length <
+    cantidad
+  ) {
+
+    throw new Error(
+      'No existen suficientes preguntas. ' +
+
+      'Disponibles: ' +
+      lista.length +
+
+      '. Solicitadas: ' +
+      cantidad +
+
+      '.'
+    );
+
+  }
+
+
+  return mezclarArray(
+    lista.slice()
+  ).slice(
+    0,
+    cantidad
+  );
+
+}
+
+
+function mezclarArray(
+  array
+) {
+
+  const copia =
+    array.slice();
+
+
+  for (
+    let i =
+      copia.length - 1;
+
+    i > 0;
+
+    i--
+  ) {
+
+    const j =
+      Math.floor(
+        Math.random() *
+        (i + 1)
+      );
+
+
+    const temporal =
+      copia[i];
+
+
+    copia[i] =
+      copia[j];
+
+
+    copia[j] =
+      temporal;
+
+  }
+
+
+  return copia;
+
+}
+
+
+/***********************************************************************
+ * VALIDAR CANTIDADES
+ ***********************************************************************/
+
+function validarCantidadPreguntas(
+  preguntasRevit,
+  preguntasAcc
+) {
+
+  if (
+    preguntasRevit.length <
+    CONFIG.CANTIDAD_REVIT
+  ) {
+
+    throw new Error(
+      'Solo existen ' +
+
+      preguntasRevit.length +
+
+      ' preguntas REVIT. Se necesitan al menos ' +
+
+      CONFIG.CANTIDAD_REVIT +
+
+      '.'
+    );
+
+  }
+
+
+  if (
+    preguntasAcc.length <
+    CONFIG.CANTIDAD_ACC
+  ) {
+
+    throw new Error(
+      'Solo existen ' +
+
+      preguntasAcc.length +
+
+      ' preguntas ACC. Se necesitan al menos ' +
+
+      CONFIG.CANTIDAD_ACC +
+
+      '.'
+    );
+
+  }
+
+}
+
+
+/***********************************************************************
+ * VERIFICAR BANCO SIN GENERAR FORMULARIO
+ ***********************************************************************/
+
+function verificarBancoPreguntas() {
+
+  const ui =
+    SpreadsheetApp.getUi();
+
+
+  try {
+
+    const ss =
+      SpreadsheetApp.openById(
+        CONFIG.SPREADSHEET_ID
+      );
+
+
+    const hoja =
+      ss.getSheetByName(
+        CONFIG.HOJA_PREGUNTAS
+      );
+
+
+    if (!hoja) {
+
+      throw new Error(
+        'No se encontró la pestaña "' +
+
+        CONFIG.HOJA_PREGUNTAS +
+
+        '".'
+      );
+
+    }
+
+
+    const banco =
+      leerBancoPreguntas(
+        hoja
+      );
+
+
+    const revit =
+      banco.filter(
+        function (pregunta) {
+
+          return (
+            pregunta.categoria ===
+            'REVIT'
+          );
+
+        }
+      );
+
+
+    const acc =
+      banco.filter(
+        function (pregunta) {
+
+          return (
+            pregunta.categoria ===
+            'ACC'
+          );
+
+        }
+      );
+
+
+    const multipleChoice =
+      banco.filter(
+        function (pregunta) {
+
+          return (
+            pregunta.tipo ===
+            'MULTIPLE_CHOICE'
+          );
+
+        }
+      );
+
+
+    const checkbox =
+      banco.filter(
+        function (pregunta) {
+
+          return (
+            pregunta.tipo ===
+            'CHECKBOX'
+          );
+
+        }
+      );
+
+
+    validarCantidadPreguntas(
+      revit,
+      acc
+    );
+
+
+    ui.alert(
+      'Banco verificado correctamente',
+
+      'Total de preguntas: ' +
+      banco.length +
+
+      '\n\n' +
+
+      'REVIT: ' +
+      revit.length +
+
+      '\n' +
+
+      'ACC: ' +
+      acc.length +
+
+      '\n\n' +
+
+      'Opción múltiple: ' +
+      multipleChoice.length +
+
+      '\n' +
+
+      'Casillas: ' +
+      checkbox.length +
+
+      '\n\n' +
+
+      'El banco está listo para generar exámenes.',
+
+      ui.ButtonSet.OK
+    );
+
+
+  } catch (error) {
+
+    console.error(
+      error
+    );
+
+
+    ui.alert(
+      'Error en el banco de preguntas',
+      error.message || String(error),
+      ui.ButtonSet.OK
+    );
+
+  }
+
+}
+
+
+/***********************************************************************
+ * REGISTRO DE EXÁMENES
+ ***********************************************************************/
+
+function prepararHojaRegistro() {
+
+  const ss =
+    SpreadsheetApp.openById(
+      CONFIG.SPREADSHEET_ID
+    );
+
+
+  const hoja =
+    obtenerOCrearHojaRegistro(
+      ss
+    );
+
+
+  SpreadsheetApp.getUi().alert(
+    'Hoja preparada',
+
+    'La pestaña "' +
+    hoja.getName() +
+    '" está lista.',
+
+    SpreadsheetApp.getUi().ButtonSet.OK
+  );
+
+}
+
+
+function obtenerOCrearHojaRegistro(
+  ss
+) {
+
+  let hoja =
+    ss.getSheetByName(
+      CONFIG.HOJA_REGISTRO
+    );
+
+
+  if (!hoja) {
+
+    hoja =
+      ss.insertSheet(
+        CONFIG.HOJA_REGISTRO
+      );
+
+  }
+
+
+  if (
+    hoja.getLastRow() === 0
+  ) {
+
+    hoja.appendRow([
+
+      'Fecha de generación',
+
+      'Candidato',
+
+      'Código del examen',
+
+      'ID del formulario',
+
+      'Enlace para responder',
+
+      'Enlace para editar',
+
+      'Preguntas REVIT',
+
+      'Preguntas ACC',
+
+      'Total de preguntas',
+
+      'IDs seleccionados'
+
+    ]);
+
+
+    hoja.setFrozenRows(
+      1
+    );
+
+
+    hoja
+      .getRange(
+        1,
+        1,
+        1,
+        10
+      )
+      .setFontWeight(
+        'bold'
+      )
+      .setBackground(
+        '#d9ead3'
+      );
+
+
+    hoja.autoResizeColumns(
+      1,
+      10
+    );
+
+  }
+
+
+  return hoja;
+
+}
+
+
+function registrarExamen(
+  ss,
+  nombreCandidato,
+  codigoExamen,
+  form,
+  preguntas
+) {
+
+  const hoja =
+    obtenerOCrearHojaRegistro(
+      ss
+    );
+
+
+  const cantidadRevit =
+    preguntas.filter(
+      function (pregunta) {
+
+        return (
+          pregunta.categoria ===
+          'REVIT'
+        );
+
+      }
+    ).length;
+
+
+  const cantidadAcc =
+    preguntas.filter(
+      function (pregunta) {
+
+        return (
+          pregunta.categoria ===
+          'ACC'
+        );
+
+      }
+    ).length;
+
+
+  const idsSeleccionados =
+    preguntas.map(
+      function (pregunta) {
+
+        return pregunta.id;
+
+      }
+    ).join(
+      ', '
+    );
+
+
+  hoja.appendRow([
+
+    new Date(),
+
+    nombreCandidato,
+
+    codigoExamen,
+
+    form.getId(),
+
+    form.getPublishedUrl(),
+
+    form.getEditUrl(),
+
+    cantidadRevit,
+
+    cantidadAcc,
+
+    preguntas.length,
+
+    idsSeleccionados
+
+  ]);
+
+
+  const ultimaFila =
+    hoja.getLastRow();
+
+
+  hoja
+    .getRange(
+      ultimaFila,
+      1
+    )
+    .setNumberFormat(
+      'dd/mm/yyyy hh:mm:ss'
+    );
+
+
+  hoja.autoResizeColumns(
+    1,
+    9
+  );
+
+}
+
+
+/***********************************************************************
+ * MOVER FORMULARIO A LA CARPETA FIJA
+ ***********************************************************************/
+
+function moverFormularioACarpeta(
+  formId
+) {
+
+  if (
+    !CONFIG.CARPETA_DESTINO_ID
+  ) {
+
+    return;
+
+  }
+
+
+  try {
+
+    const archivo =
+      DriveApp.getFileById(
+        formId
+      );
+
+
+    const carpeta =
+      DriveApp.getFolderById(
+        CONFIG.CARPETA_DESTINO_ID
+      );
+
+
+    archivo.moveTo(
+      carpeta
+    );
+
+
+    console.log(
+      'Formulario guardado en la carpeta: ' +
+      CONFIG.CARPETA_DESTINO_ID
+    );
+
+
+  } catch (error) {
+
+    console.warn(
+      'El formulario fue creado, pero no pudo moverse a la carpeta: ' +
+      error.message
+    );
+
+  }
+
+}
+
+
+/***********************************************************************
+ * UTILIDADES
+ ***********************************************************************/
+
+function limpiarTexto(
+  valor
+) {
+
+  if (
+    valor === null ||
+    valor === undefined
+  ) {
+
+    return '';
+
+  }
+
+
+  return String(
+    valor
+  ).trim();
+
+}
+
+
+function normalizarCategoria(
+  categoria
+) {
+
+  const valor =
+    limpiarTexto(
+      categoria
+    ).toUpperCase();
+
+
+  if (
+    valor === 'ACC' ||
+
+    valor === 'FORMA' ||
+
+    valor === 'AUTODESK ACC' ||
+
+    valor === 'AUTODESK FORMA'
+  ) {
+
+    return 'ACC';
+
+  }
+
+
+  if (
+    valor === 'REVIT' ||
+
+    valor === 'AUTODESK REVIT'
+  ) {
+
+    return 'REVIT';
+
+  }
+
+
+  return valor;
+
+}
+
+
+function normalizarComparacion(
+  texto
+) {
+
+  return limpiarTexto(
+    texto
+  )
+
+    .normalize(
+      'NFC'
+    )
+
+    .replace(
+      /[“”]/g,
+      '"'
+    )
+
+    .replace(
+      /[‘’]/g,
+      "'"
+    )
+
+    .replace(
+      /\s+/g,
+      ' '
+    )
+
+    .toLowerCase();
+
+}
+
+
+function convertirPuntos(
+  valor
+) {
+
+  const puntos =
+    Number(
+      valor
+    );
+
+
+  if (
+    !isFinite(
+      puntos
+    ) ||
+
+    puntos <= 0
+  ) {
+
+    return 1;
+
+  }
+
+
+  return Math.round(
+    puntos
+  );
+
+}
+
+
+function generarCodigoExamen(
+  fecha
+) {
+
+  const zonaHoraria =
+    Session.getScriptTimeZone() ||
+    'America/Mexico_City';
+
+
+  const fechaTexto =
+    Utilities.formatDate(
+      fecha,
+      zonaHoraria,
+      'yyyyMMdd-HHmmss'
+    );
+
+
+  const numeroAleatorio =
+    Math.floor(
+      1000 +
+      Math.random() * 9000
+    );
+
+
+  return (
+    'BIM-' +
+    fechaTexto +
+    '-' +
+    numeroAleatorio
+  );
+
+}

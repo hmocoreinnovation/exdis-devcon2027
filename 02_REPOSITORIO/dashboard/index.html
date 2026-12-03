@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard EXDIS - Hermosillo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=12.0">
+  <!-- SheetJS Library for XLSX parsing -->
+  <script src="xlsx.full.min.js"></script>
+</head>
+
+<body data-theme="light">
+  <div class="app-layout">
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <img src="hermosillo_logo.png" alt="Hermosillo Logo" class="brand-logo-img"
+            style="height: 34px; width: auto; object-fit: contain;">
+          <span class="sidebar-brand-text">HERMOSILLO</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#" id="navHome" class="nav-item active" data-view="home" title="Inicio / Cargar archivo">
+          <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span class="nav-text">Inicio / Cargar</span>
+        </a>
+
+        <a href="#" id="navHistory" class="nav-item" data-view="history" title="Historial de evaluaciones">
+          <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="nav-text">Historial</span>
+          <span id="historyBadge" class="nav-badge">0</span>
+        </a>
+
+        <a href="#" id="navCompare" class="nav-item" data-view="compare" title="Comparativa entre 2 evaluados">
+          <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M18 20V10"></path>
+            <path d="M12 20V4"></path>
+            <path d="M6 20v-6"></path>
+          </svg>
+          <span class="nav-text">Comparativa</span>
+        </a>
+
+        <a href="#" id="navManual" class="nav-item" data-view="manual" title="Manual de usuario y documentación PDF">
+          <svg class="nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span class="nav-text">Manual</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="footer-tag">EXDIS v1.0</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="main-wrapper">
+
+      <!-- Top Navigation Header -->
+      <header class="app-header">
+        <div class="header-content">
+          <div class="logo-area">
+            <button id="sidebarToggleBtn" class="btn-icon sidebar-toggle-btn" title="Alternar menú lateral">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="brand-logo" title="Logotipo Institucional">
+              <img src="hermosillo_logo.png" alt="Hermosillo Logo" class="brand-logo-img"
+                style="height: 38px; width: auto; object-fit: contain;">
+            </div>
+            <div>
+              <h1 class="app-title">Dashboard EXDIS</h1>
+              <p class="app-subtitle">Hermosillo</p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button id="settingsBtn" class="btn-icon" title="Ajustes">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
+              </svg>
+            </button>
+
+            <div id="reuploadHeaderBtn" class="header-upload-btn" style="display: none;">
+              <label for="fileInputHeader" class="btn btn-secondary btn-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Cargar otro archivo
+              </label>
+              <input type="file" id="fileInputHeader" accept=".xlsx" style="display: none;">
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content Area with Views -->
+      <main class="main-content">
+
+        <!-- Error Alert Message (Global) -->
+        <div id="errorAlert" class="alert alert-error" style="display: none;">
+          <div class="alert-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+          </div>
+          <div class="alert-body">
+            <h4 class="alert-title">Error de Validación</h4>
+            <p id="errorMessage" class="alert-desc">El archivo subido no cumple con los requisitos del sistema.</p>
+          </div>
+          <button id="closeErrorBtn" class="alert-close" title="Cerrar aviso">&times;</button>
+        </div>
+
+        <!-- Success Alert Message (Global) -->
+        <div id="successAlert" class="alert alert-success card"
+          style="display: none; border: 1px solid #10B981; background-color: rgba(16, 185, 129, 0.12); margin-bottom: 1.25rem;">
+          <div class="alert-icon" style="color: #10B981; margin-right: 0.75rem;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <div class="alert-body" style="flex:1;">
+            <h4 class="alert-title" style="color: #10B981; font-weight:700;">Evaluación Guardada con Éxito</h4>
+            <p id="successMessage" class="alert-desc" style="color: var(--text-main);">La evaluación del candidato ha
+              sido registrada en el Historial.</p>
+          </div>
+          <button id="closeSuccessBtn" class="alert-close" title="Cerrar aviso"
+            style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.25rem;">&times;</button>
+        </div>
+
+        <!-- VIEW 1: HOME (Cargar archivo & Dashboard Activo) -->
+        <div id="viewHome" class="app-view active-view">
+
+          <!-- Initial Drag and Drop Dropzone -->
+          <section id="uploadSection" class="upload-section">
+            <div id="dropzone" class="dropzone">
+              <div class="dropzone-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="18" x2="12" y2="12"></line>
+                  <polyline points="9 15 12 12 15 15"></polyline>
+                </svg>
+              </div>
+              <h2 class="dropzone-title">Cargar archivo de evaluación</h2>
+              <p class="dropzone-desc">Arrastra y suelta tu archivo Excel (.xlsx) aquí o selecciona una opción a
+                continuación</p>
+
+              <!-- Selected Excel File Status Banner -->
+              <div id="selectedExcelStatus" class="selected-excel-status" style="display: none;">
+                <div class="excel-status-info">
+                  <div class="excel-status-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <path d="M9 15l2 2 4-4"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <span class="status-pill-badge">✔ Archivo Excel Seleccionado</span>
+                    <h3 id="selectedCandidateName" class="selected-candidate-title">-</h3>
+                  </div>
+                </div>
+                <button id="btnChangeExcel" class="btn btn-secondary btn-sm" type="button">
+                  Cambiar
+                </button>
+              </div>
+
+              <div class="upload-controls">
+                <label for="fileInput" class="btn btn-primary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  Seleccionar archivo Excel
+                </label>
+                <input type="file" id="fileInput" accept=".xlsx" style="display: none;">
+
+                <button id="loadSampleBtn" class="btn btn-secondary">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                    <polyline points="10 9 9 9 8 9"></polyline>
+                  </svg>
+                  Cargar archivo de ejemplo
+                </button>
+              </div>
+
+              <!-- Mandatory Department Selector Dropdown -->
+              <div class="department-control-wrapper"
+                style="margin-top: 1.5rem; width: 100%; max-width: 480px; margin-left: auto; margin-right: auto; text-align: left;">
+                <label for="departmentSelect"
+                  style="display: block; font-size: 0.88rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.4rem;">
+                  Departamento del Candidato <span style="color: #ef4444;">*</span>
+                </label>
+                <select id="departmentSelect" class="form-control department-select">
+                  <option value="" disabled selected>-- Seleccionar Departamento --</option>
+                  <option value="Promociones">Promociones</option>
+                  <option value="Ejecutivo">Ejecutivo</option>
+                </select>
+              </div>
+
+
+              <!-- Deliverable: Planos Score & PDF Upload Section -->
+              <div class="upload-planos-box card">
+                <div class="planos-box-header">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                  </svg>
+                  <span>Entrega de Planos y Calificación</span>
+                </div>
+                <div class="planos-box-body">
+                  <div class="planos-score-control">
+                    <label for="planosScoreInput">Calificación de Planos (%): <span
+                        style="color: #ef4444;">*</span></label>
+                    <div class="input-with-pct">
+                      <input type="number" id="planosScoreInput" min="0" max="100" placeholder="Ej: 100"
+                        class="planos-number-input">
+                      <span>%</span>
+                    </div>
+                  </div>
+
+                  <div class="planos-pdf-upload">
+                    <label for="pdfFileInput" class="btn btn-outline-primary btn-sm">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                      </svg>
+                      Subir Planos PDF (.pdf)
+                    </label>
+                    <input type="file" id="pdfFileInput" accept=".pdf" multiple style="display: none;">
+                  </div>
+                </div>
+                <div id="attachedPdfList" class="attached-pdf-list">
+                  <!-- Attached PDF files will appear here -->
+                </div>
+              </div>
+
+              <!-- General Submit / Advance Button -->
+              <div class="upload-action-row" style="margin-top: 1.5rem; text-align: center;">
+                <button id="btnProcessAndLoad" class="btn btn-primary btn-process-load" type="button">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                    <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                    <polyline points="7 3 7 8 15 8"></polyline>
+                  </svg>
+                  Cargar Evaluación
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Candidate Header Banner (Shown when evaluation is loaded) -->
+          <div id="candidateBanner" class="candidate-banner" style="display: none;">
+            <div class="candidate-info" style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              <div>
+                <span class="candidate-label">CANDIDATO EVALUADO</span>
+                <h2 id="candidateName" class="candidate-name">-</h2>
+              </div>
+              <span id="candidateDeptBadge" class="badge-dept" style="display: none;">-</span>
+            </div>
+
+            <div class="candidate-status">
+              <span class="status-badge">
+                <span class="status-dot"></span> Archivo cargado
+              </span>
+            </div>
+          </div>
+
+          <!-- Dashboard View (Shown after file load) -->
+          <div id="dashboardView" class="dashboard-view" style="display: none;">
+
+            <!-- Summary Section (Resumen - 4 Circular Gauge Charts) -->
+            <section class="section-container">
+              <div class="section-header">
+                <h3 class="section-title">Resumen de Evaluación</h3>
+                <p class="section-subtitle">Puntuaciones consolidadas por concepto principal</p>
+              </div>
+
+              <div class="summary-tables-grid">
+
+                <!-- Card 0: Calificación general -->
+                <div class="card summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-general">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <polygon
+                          points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                        </polygon>
+                      </svg>
+                    </div>
+                    <h4>Calificación general</h4>
+                  </div>
+
+                  <!-- Circle Chart Gauge -->
+                  <div class="chart-container">
+                    <svg class="circle-gauge" viewBox="0 0 140 140">
+                      <circle class="gauge-bg" cx="70" cy="70" r="54" />
+                      <circle id="ringGeneral" class="gauge-progress" cx="70" cy="70" r="54"
+                        transform="rotate(-90 70 70)" />
+                      <text id="chartTextGeneral" class="gauge-text" x="70" y="78" text-anchor="middle">0%</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Card 1: Modelado -->
+                <div class="card summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-modelado">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                      </svg>
+                    </div>
+                    <h4>Modelado</h4>
+                  </div>
+
+                  <!-- Circle Chart Gauge -->
+                  <div class="chart-container">
+                    <svg class="circle-gauge" viewBox="0 0 140 140">
+                      <circle class="gauge-bg" cx="70" cy="70" r="54" />
+                      <circle id="ringModelado" class="gauge-progress" cx="70" cy="70" r="54"
+                        transform="rotate(-90 70 70)" />
+                      <text id="chartTextModelado" class="gauge-text" x="70" y="78" text-anchor="middle">0%</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Card 2: Conocimiento -->
+                <div class="card summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-calidad">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                      </svg>
+                    </div>
+                    <h4>Conocimiento</h4>
+                  </div>
+
+                  <!-- Circle Chart Gauge -->
+                  <div class="chart-container">
+                    <svg class="circle-gauge" viewBox="0 0 140 140">
+                      <circle class="gauge-bg" cx="70" cy="70" r="54" />
+                      <circle id="ringCalidad" class="gauge-progress" cx="70" cy="70" r="54"
+                        transform="rotate(-90 70 70)" />
+                      <text id="chartTextCalidad" class="gauge-text" x="70" y="78" text-anchor="middle">0%</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Card 3: Salud del Modelo -->
+                <div class="card summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-salud">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                      </svg>
+                    </div>
+                    <h4>Salud del modelo</h4>
+                  </div>
+
+                  <!-- Circle Chart Gauge -->
+                  <div class="chart-container">
+                    <svg class="circle-gauge" viewBox="0 0 140 140">
+                      <circle class="gauge-bg" cx="70" cy="70" r="54" />
+                      <circle id="ringSalud" class="gauge-progress" cx="70" cy="70" r="54"
+                        transform="rotate(-90 70 70)" />
+                      <text id="chartTextSalud" class="gauge-text" x="70" y="78" text-anchor="middle">0%</text>
+                    </svg>
+                  </div>
+                </div>
+
+                <!-- Card 4: Planos -->
+                <div class="card summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-planos">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                      </svg>
+                    </div>
+                    <h4>Planos</h4>
+                  </div>
+
+                  <!-- Circle Chart Gauge -->
+                  <div class="chart-container">
+                    <svg class="circle-gauge" viewBox="0 0 140 140">
+                      <circle class="gauge-bg" cx="70" cy="70" r="54" />
+                      <circle id="ringPlanos" class="gauge-progress" cx="70" cy="70" r="54"
+                        transform="rotate(-90 70 70)" />
+                      <text id="chartTextPlanos" class="gauge-text" x="70" y="78" text-anchor="middle">100%</text>
+                    </svg>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            <!-- Details Sections (Desglose modelado, Desglose calidad, Desglose limpieza) -->
+            <section class="section-container collapsible-section collapsed">
+              <div class="section-header"
+                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <div>
+                  <h3 class="section-title">Desglose Detallado</h3>
+                  <p class="section-subtitle">Porcentajes obtenidos en cada concepto evaluado</p>
+                </div>
+                <button type="button" class="btn-collapse-toggle" title="Desplegar / Contraer"
+                  onclick="this.closest('.collapsible-section').classList.toggle('collapsed')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="details-grid collapsible-body">
+
+                <!-- Detail 1: Modelado -->
+                <div class="card detail-card">
+                  <div class="detail-card-header">
+                    <h4>Desglose Modelado</h4>
+                    <span class="detail-count" id="countModelado">0 ítems</span>
+                  </div>
+                  <div id="listModelado" class="detail-list">
+                    <!-- Dynamic Items -->
+                  </div>
+                </div>
+
+                <!-- Detail 2: Conocimiento -->
+                <div class="card detail-card">
+                  <div class="detail-card-header">
+                    <h4>Desglose Conocimiento</h4>
+                    <span class="detail-count" id="countCalidad">0 ítems</span>
+                  </div>
+                  <div id="listCalidad" class="detail-list">
+                    <!-- Dynamic Items -->
+                  </div>
+                </div>
+
+                <!-- Detail 3: Salud del Modelo -->
+                <div class="card detail-card">
+                  <div class="detail-card-header">
+                    <h4>Desglose Salud del modelo</h4>
+                    <span class="detail-count" id="countSalud">0 ítems</span>
+                  </div>
+                  <div id="listSalud" class="detail-list">
+                    <!-- Dynamic Items -->
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Section 3: Entrega de Planos PDF -->
+            <section id="planosDashboardSection" class="section-container collapsible-section collapsed"
+              style="margin-top: 2rem;">
+              <div class="section-header"
+                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <div>
+                  <h3 class="section-title">Planos</h3>
+                  <p class="section-subtitle">Archivos PDF de planos adjuntos relacionados directamente a este candidato
+                  </p>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                  <button id="btnAddCandidatePdf" class="btn btn-primary btn-sm"
+                    title="Agregar más planos PDF a este candidato">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.5">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    <span>Agregar Planos (+)</span>
+                  </button>
+                  <input type="file" id="addCandidatePdfInput" accept=".pdf" multiple style="display: none;">
+                  <button type="button" class="btn-collapse-toggle" title="Desplegar / Contraer"
+                    onclick="this.closest('.collapsible-section').classList.toggle('collapsed')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="2.5">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div id="planosDisplayGrid" class="planos-display-grid collapsible-body">
+                <!-- Dynamic PDF plan cards loaded here -->
+              </div>
+            </section>
+
+          </div>
+        </div>
+
+        <!-- VIEW 2: HISTORIAL (Historial de Archivos y Candidatos Guardados) -->
+        <div id="viewHistory" class="app-view" style="display: none;">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Historial de Archivos y Candidatos</h2>
+              <p class="view-subtitle">Registro de todas las evaluaciones procesadas previamente</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <button id="exportHistoryExcelBtn" class="btn btn-secondary btn-sm"
+                style="background-color: rgba(16, 185, 129, 0.15); color: #34D399; border-color: rgba(16, 185, 129, 0.3);"
+                title="Exportar historial a archivo Excel (.xlsx)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <path d="M8 13h8M8 17h8M10 9h4"></path>
+                </svg>
+                <span>Exportar a Excel</span>
+              </button>
+              <button id="exportHistoryPdfBtn" class="btn btn-secondary btn-sm"
+                style="background-color: rgba(59, 130, 246, 0.15); color: #60A5FA; border-color: rgba(59, 130, 246, 0.3);"
+                title="Exportar reporte de historial a PDF">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Exportar a PDF</span>
+              </button>
+              <button id="clearHistoryBtn" class="btn btn-secondary btn-sm btn-danger">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+                <span>Limpiar Historial</span>
+              </button>
+            </div>
+
+          </div>
+
+          <div class="history-controls"
+            style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1.5rem;">
+            <div class="search-input-wrapper" style="flex: 1; min-width: 220px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="historySearchInput" class="form-control"
+                placeholder="Buscar por candidato o nombre de archivo...">
+            </div>
+
+            <!-- Filtro 1: Departamento -->
+            <div class="filter-select-wrapper" style="min-width: 170px;">
+              <select id="historyDeptFilter" class="form-control filter-select" title="Filtrar por Departamento">
+                <option value="ALL">Todos los Dptos.</option>
+                <option value="Promociones">Promociones</option>
+                <option value="Ejecutivo">Ejecutivo</option>
+              </select>
+            </div>
+
+            <!-- Filtro 2: Concepto / Métrica -->
+            <div class="filter-select-wrapper" style="min-width: 170px;">
+              <select id="historyConceptSelect" class="form-control filter-select" title="Concepto o Métrica">
+                <option value="date">Fecha</option>
+                <option value="general">Calif. General</option>
+                <option value="modelado">Modelado</option>
+                <option value="conocimiento">Conocimiento</option>
+                <option value="salud">Salud del Modelo</option>
+                <option value="planos">Planos</option>
+              </select>
+            </div>
+
+            <!-- Filtro 3: Orden de clasificación -->
+            <div class="filter-select-wrapper" style="min-width: 190px;">
+              <select id="historyOrderSelect" class="form-control filter-select" title="Orden de Clasificación">
+                <option value="desc">Mayor a menor / Reciente</option>
+                <option value="asc">Menor a mayor / Antiguo</option>
+              </select>
+            </div>
+          </div>
+
+
+
+          <div id="historyGrid" class="history-grid">
+            <!-- Dynamic History Cards -->
+          </div>
+
+          <div id="historyEmpty" class="empty-state card" style="display: none;">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <h3>Sin historial registrado</h3>
+            <p>Aún no has cargado ningún archivo de evaluación. Sube uno desde Inicio para comenzar tu historial.</p>
+            <button id="btnGoHomeFromHistory" class="btn btn-primary btn-sm">Cargar Primer Archivo</button>
+          </div>
+        </div>
+
+        <!-- VIEW 3: COMPARATIVA (Comparar 2 Candidatos) -->
+        <div id="viewCompare" class="app-view" style="display: none;">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Comparativa entre Candidatos</h2>
+              <p class="view-subtitle">Selecciona dos evaluados para contrastar sus resultados lado a lado</p>
+            </div>
+          </div>
+
+          <!-- Selectors Panel -->
+          <div class="card compare-selector-card">
+            <div class="compare-selector-grid">
+              <div class="selector-box">
+                <label for="compareCandA" class="selector-label">Candidato A (Base):</label>
+                <select id="compareCandA" class="form-select">
+                  <option value="">-- Seleccionar Candidato A --</option>
+                </select>
+              </div>
+
+              <div class="vs-badge-wrapper">
+                <span class="vs-badge">VS</span>
+              </div>
+
+              <div class="selector-box">
+                <label for="compareCandB" class="selector-label">Candidato B (Comparar):</label>
+                <select id="compareCandB" class="form-select">
+                  <option value="">-- Seleccionar Candidato B --</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparison Display Body -->
+          <div id="compareResultsView" class="dashboard-view compare-results" style="display: none;">
+
+            <!-- PARTE 1 (ARRIBA): PURAS GRÁFICAS CIRCULARES -->
+            <section class="section-container">
+              <div class="section-header">
+                <h3 class="section-title">Resumen Comparativo</h3>
+                <p class="section-subtitle">Diferencias en puntuación general</p>
+              </div>
+
+              <!-- Color Symbology Banner for Summary -->
+              <div class="compare-symbology-card card">
+                <span class="symbology-title">Simbología de candidatos:</span>
+                <div class="symbology-items">
+                  <div class="symbology-item item-a">
+                    <span class="symbology-dot dot-a"></span>
+                    <span id="symbologySummaryNameA" class="symbology-name">Candidato A</span>
+                  </div>
+                  <div class="symbology-item item-b">
+                    <span class="symbology-dot dot-b"></span>
+                    <span id="symbologySummaryNameB" class="symbology-name">Candidato B</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="summary-tables-grid compare-5-col-grid">
+
+                <!-- Compare 0: Calificación general -->
+                <div class="card summary-card compare-summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-general">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <polygon
+                          points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                        </polygon>
+                      </svg>
+                    </div>
+                    <h4>Calificación general</h4>
+                  </div>
+
+                  <!-- Vertical Bar Chart -->
+                  <div class="compare-bar-chart-container">
+                    <div class="bar-y-axis">
+                      <span>100%</span>
+                      <span>50%</span>
+                      <span>0%</span>
+                    </div>
+                    <div class="bar-chart-bars">
+                      <div class="bar-column">
+                        <div id="barCompGeneralA" class="bar-fill bar-a" style="height: 0%;"></div>
+                      </div>
+                      <div class="bar-column">
+                        <div id="barCompGeneralB" class="bar-fill bar-b" style="height: 0%;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Score Percentage Pills -->
+                  <div class="compare-card-pcts">
+                    <div class="compare-pcts-spacer"></div>
+                    <div class="compare-pcts-values">
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompGeneralA" class="pct-pill pill-a">0%</span>
+                      </div>
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompGeneralB" class="pct-pill pill-b">0%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Compare 1: Modelado -->
+                <div class="card summary-card compare-summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-modelado">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+                      </svg>
+                    </div>
+                    <h4>Modelado</h4>
+                  </div>
+
+                  <!-- Vertical Bar Chart -->
+                  <div class="compare-bar-chart-container">
+                    <div class="bar-y-axis">
+                      <span>100%</span>
+                      <span>50%</span>
+                      <span>0%</span>
+                    </div>
+                    <div class="bar-chart-bars">
+                      <div class="bar-column">
+                        <div id="barCompModeladoA" class="bar-fill bar-a" style="height: 0%;"></div>
+                      </div>
+                      <div class="bar-column">
+                        <div id="barCompModeladoB" class="bar-fill bar-b" style="height: 0%;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Score Percentage Pills -->
+                  <div class="compare-card-pcts">
+                    <div class="compare-pcts-spacer"></div>
+                    <div class="compare-pcts-values">
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompModeladoA" class="pct-pill pill-a">0%</span>
+                      </div>
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompModeladoB" class="pct-pill pill-b">0%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Compare 2: Conocimiento -->
+                <div class="card summary-card compare-summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-calidad">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                      </svg>
+                    </div>
+                    <h4>Conocimiento</h4>
+                  </div>
+
+                  <!-- Vertical Bar Chart -->
+                  <div class="compare-bar-chart-container">
+                    <div class="bar-y-axis">
+                      <span>100%</span>
+                      <span>50%</span>
+                      <span>0%</span>
+                    </div>
+                    <div class="bar-chart-bars">
+                      <div class="bar-column">
+                        <div id="barCompCalidadA" class="bar-fill bar-a" style="height: 0%;"></div>
+                      </div>
+                      <div class="bar-column">
+                        <div id="barCompCalidadB" class="bar-fill bar-b" style="height: 0%;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Score Percentage Pills -->
+                  <div class="compare-card-pcts">
+                    <div class="compare-pcts-spacer"></div>
+                    <div class="compare-pcts-values">
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompCalidadA" class="pct-pill pill-a">0%</span>
+                      </div>
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompCalidadB" class="pct-pill pill-b">0%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Compare 3: Salud del Modelo -->
+                <div class="card summary-card compare-summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-salud">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                      </svg>
+                    </div>
+                    <h4>Salud del modelo</h4>
+                  </div>
+
+                  <!-- Vertical Bar Chart -->
+                  <div class="compare-bar-chart-container">
+                    <div class="bar-y-axis">
+                      <span>100%</span>
+                      <span>50%</span>
+                      <span>0%</span>
+                    </div>
+                    <div class="bar-chart-bars">
+                      <div class="bar-column">
+                        <div id="barCompSaludA" class="bar-fill bar-a" style="height: 0%;"></div>
+                      </div>
+                      <div class="bar-column">
+                        <div id="barCompSaludB" class="bar-fill bar-b" style="height: 0%;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Score Percentage Pills -->
+                  <div class="compare-card-pcts">
+                    <div class="compare-pcts-spacer"></div>
+                    <div class="compare-pcts-values">
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompSaludA" class="pct-pill pill-a">0%</span>
+                      </div>
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompSaludB" class="pct-pill pill-b">0%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Compare 4: Planos -->
+                <div class="card summary-card compare-summary-card">
+                  <div class="summary-card-header">
+                    <div class="summary-badge-icon badge-planos">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                      </svg>
+                    </div>
+                    <h4>Planos</h4>
+                  </div>
+
+                  <!-- Vertical Bar Chart -->
+                  <div class="compare-bar-chart-container">
+                    <div class="bar-y-axis">
+                      <span>100%</span>
+                      <span>50%</span>
+                      <span>0%</span>
+                    </div>
+                    <div class="bar-chart-bars">
+                      <div class="bar-column">
+                        <div id="barCompPlanosA" class="bar-fill bar-a" style="height: 0%;"></div>
+                      </div>
+                      <div class="bar-column">
+                        <div id="barCompPlanosB" class="bar-fill bar-b" style="height: 0%;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Score Percentage Pills -->
+                  <div class="compare-card-pcts">
+                    <div class="compare-pcts-spacer"></div>
+                    <div class="compare-pcts-values">
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompPlanosA" class="pct-pill pill-a">0%</span>
+                      </div>
+                      <div class="pct-pill-wrapper">
+                        <span id="valCompPlanosB" class="pct-pill pill-b">0%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            <!-- PARTE 2 (DEBAJO): LOS DESGLOSES -->
+            <section class="section-container collapsible-section collapsed">
+              <div class="section-header"
+                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <div>
+                  <h3 class="section-title">Desglose Comparativo Detallado</h3>
+                  <p class="section-subtitle">Listado unificado por cada concepto evaluado</p>
+                </div>
+                <button type="button" class="btn-collapse-toggle" title="Desplegar / Contraer"
+                  onclick="this.closest('.collapsible-section').classList.toggle('collapsed')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="collapsible-body">
+              <!-- Color Symbology Banner -->
+              <div class="compare-symbology-card card">
+                <span class="symbology-title">Simbología de porcentajes:</span>
+                <div class="symbology-items">
+                  <div class="symbology-item item-a">
+                    <span class="symbology-dot dot-a"></span>
+                    <span id="symbologyNameA" class="symbology-name">Candidato A</span>
+                  </div>
+                  <div class="symbology-item item-b">
+                    <span class="symbology-dot dot-b"></span>
+                    <span id="symbologyNameB" class="symbology-name">Candidato B</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="details-grid">
+
+                <!-- Detail 1: Modelado -->
+                <div class="card detail-card compare-detail-card">
+                  <div class="detail-card-header">
+                    <h4>Desglose Modelado</h4>
+                  </div>
+                  <div id="compareListModelado" class="detail-list compare-unified-list">
+                    <!-- Dynamic unified list items -->
+                  </div>
+                </div>
+
+                <!-- Detail 2: Conocimiento -->
+                <div class="card detail-card compare-detail-card">
+                  <div class="detail-card-header">
+                    <h4>Desglose Conocimiento</h4>
+                  </div>
+                  <div id="compareListCalidad" class="detail-list compare-unified-list">
+                    <!-- Dynamic unified list items -->
+                  </div>
+                </div>
+
+                <!-- Detail 3: Salud del Modelo -->
+                <div class="card detail-card compare-detail-card">
+                  <div class="detail-card-header">
+                    <h4>Desglose Salud del modelo</h4>
+                  </div>
+                  <div id="compareListSalud" class="detail-list compare-unified-list">
+                    <!-- Dynamic unified list items -->
+                  </div>
+                </div>
+
+              </div>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Empty Selector State -->
+          <div id="comparePlaceholder" class="empty-state card">
+            <div class="empty-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M18 20V10"></path>
+                <path d="M12 20V4"></path>
+                <path d="M6 20v-6"></path>
+              </svg>
+            </div>
+            <h3>Selecciona dos candidatos arriba</h3>
+            <p>Para visualizar la comparativa completa, elige un Candidato A y un Candidato B en los desplegables.</p>
+          </div>
+        </div>
+
+        <!-- VIEW 4: MANUAL (Visualizador PDF Institucional) -->
+        <div id="viewManual" class="app-view" style="display: none;">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Manual EXDIS</h2>
+              <p class="view-subtitle">Guía de usuario y documentación institucional en formato PDF</p>
+            </div>
+            <a href="CORE INN - MANUAL EXDIS.pdf" target="_blank" download class="btn btn-secondary btn-sm">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Descargar PDF
+            </a>
+          </div>
+
+          <div class="card pdf-viewer-card">
+            <iframe id="pdfFrame" src="CORE INN - MANUAL EXDIS.pdf#toolbar=1" class="pdf-iframe"
+              title="Manual EXDIS PDF"></iframe>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- Footer -->
+      <footer class="app-footer">
+        <div class="footer-content">
+          <p>Core Innovation</p>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card settings-modal-card" style="background-color: var(--bg-surface); color: var(--text-main);">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display:flex; align-items:center; gap:0.6rem;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+            </path>
+          </svg>
+          <span>Ajustes de la Aplicación</span>
+        </h3>
+        <button id="closeSettingsModalBtn" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body settings-modal-body" style="background-color: var(--bg-surface); color: var(--text-main);">
+        <!-- Theme Option Section -->
+        <div class="settings-section">
+          <h4 class="settings-section-title">Apariencia y Tema</h4>
+          <div class="settings-theme-toggle-wrapper">
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span>Modo Nocturno</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="darkModeToggleSwitch">
+              <span class="slider round"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Year Settings Section -->
+        <div class="settings-section" style="margin-top: 1.5rem;">
+          <h4 class="settings-section-title">Ajustes de Año (Filtro por Año)</h4>
+          <p class="settings-section-desc">Activa o desactiva las evaluaciones según el año en que fueron cargadas:</p>
+          <div id="yearsToggleContainer" class="years-toggle-container">
+            <!-- Dynamic year toggle rows will be injected here -->
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="background-color: var(--bg-surface);">
+        <button id="closeSettingsModalFooterBtn" class="btn btn-primary btn-sm">Guardar y Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Plan Preview Modal -->
+  <div id="pdfModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-card pdf-modal-card">
+      <div class="modal-header">
+        <h3 id="pdfModalTitle" class="modal-title">Visor de Plano PDF</h3>
+        <button id="closePdfModalBtn" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body pdf-modal-body">
+        <iframe id="pdfModalIframe" class="pdf-modal-iframe" src=""></iframe>
+      </div>
+      <div class="modal-footer">
+        <a id="downloadPdfModalBtn" href="#" download class="btn btn-primary btn-sm">Descargar PDF</a>
+        <button id="closePdfModalFooterBtn" class="btn btn-secondary btn-sm">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="app.js?v=13.0"></script>
+</body>
+
+</html>
